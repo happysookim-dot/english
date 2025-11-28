@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>English Mini App with AI Daily Sentence</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+    body {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+      background: linear-gradient(135deg, #f4f0ff, #e3f6ff);
+    }
+    .app {
+      width: 100%;
+      max-width: 520px;
+      background: #ffffff;
+      border-radius: 18px;
+      padding: 20px 22px 24px;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.07);
+    }
+    .app-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+    h1 {
+      font-size: 20px;
+    }
+    .lang-toggle {
+      font-size: 12px;
+      padding: 6px 10px;
+      border-radius: 999px;
+      border: 1px solid #ddd;
+      background: #fafafa;
+      cursor: pointer;
+    }
+    .section-title {
+      font-size: 14px;
+      font-weight: 600;
+      margin-top: 10px;
+      margin-bottom: 4px;
+    }
+    .section-desc {
+      font-size: 12px;
+      color: #666;
+      margin-bottom: 8px;
+    }
+    .card {
+      border-radius: 12px;
+      border: 1px solid #eee;
+      padding: 10px 12px;
+      margin-bottom: 8px;
+      background: #fafbff;
+    }
+    .sentence {
+      font-size: 14px;
+      margin-bottom: 4px;
+    }
+    .note {
+      font-size: 11px;
+      color: #777;
+    }
+    .btn {
+      font-size: 13px;
+      padding: 8px 10px;
+      border-radius: 999px;
+      border: 1px solid #ddd;
+      background: #ffffff;
+      cursor: pointer;
+      text-align: center;
+    }
+    .btn:hover {
+      border-color: #bbb;
+    }
+    .btn-primary {
+      background: #4f46e5;
+      color: #fff;
+      border-color: #4f46e5;
+    }
+    .status-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 8px;
+      font-size: 12px;
+    }
+    .score {
+      font-weight: 600;
+    }
+    .message {
+      font-size: 12px;
+      margin-top: 6px;
+      min-height: 16px;
+    }
+    .choices {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      margin-top: 6px;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="app-header">
+      <h1 id="title">English Vocabulary Mini App</h1>
+      <button class="lang-toggle" id="langToggle">한국어 UI</button>
+    </div>
+
+    <!-- 오늘의 문장 + AI 자동생성 -->
+    <div>
+      <div class="section-title" id="dailyTitle">Daily Sentence</div>
+      <div class="section-desc" id="dailyDesc">
+        Read today’s simple English sentence.
+      </div>
+      <div class="card">
+        <div class="sentence" id="dailySentence">
+          Social media can be very engaging, but we should use it wisely.
+        </div>
+        <div class="note" id="dailyNote">
+          Think: How much time do you spend on social media each day?
+        </div>
+        <div class="status-row" style="margin-top: 8px;">
+          <button class="btn btn-primary" id="aiDailyBtn">
+            AI로 새 문장 만들기 (연습용)
+          </button>
+          <div id="aiStatus" style="font-size:11px; color:#555;"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 아래는 예전처럼 간단한 어휘 퀴즈 -->
+    <div>
+      <div class="section-title" id="quizTitle">Vocabulary Quiz</div>
+      <div class="section-desc" id="quizDesc">
+        Choose the correct word to complete the sentence.
+      </div>
+      <div class="card">
+        <div class="sentence" id="quizQuestion">
+          Eating too much junk food may lead to _____.
+        </div>
+        <div class="choices">
+          <button class="btn" data-choice="0"></button>
+          <button class="btn" data-choice="1"></button>
+          <button class="btn" data-choice="2"></button>
+          <button class="btn" data-choice="3"></button>
+        </div>
+        <div class="status-row">
+          <div class="score" id="scoreLabel">Score: <span id="score">0</span></div>
+          <button class="btn btn-primary" id="nextBtn">Next question</button>
+        </div>
+        <div class="message" id="message"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ---- 기본 상태값 (오늘의 문장 / 질문) ----
+    let currentSentence = "Social media can be very engaging, but we should use it wisely.";
+    let currentNoteEn = "Think: How much time do you spend on social media each day?";
+    let currentNoteKo = "생각해 보기: 너는 하루에 SNS(소셜 미디어)를 얼마나 오래 써?";
+
+    // ---- 어휘 퀴즈 데이터 ----
+    const quizzes = [
+      {
+        sentence: "Eating too much junk food may lead to _____.",
+        answer: "obesity",
+        options: ["relationship", "obesity", "signal", "limit"]
+      },
+      {
+        sentence: "Our teacher is very _____ about using phones in class.",
+        answer: "strict",
+        options: ["strict", "fairly", "technical", "engaging"]
+      },
+      {
+        sentence: "Too much screen time can have a negative _____ on sleep.",
+        answer: "effect",
+        options: ["comment", "effect", "researching", "connect"]
+      },
+      {
+        sentence: "People often _____ when they feel stressed.",
+        answer: "overeat",
+        options: ["overeat", "interact", "involve", "signal"]
+      },
+      {
+        sentence: "Students learn more when they _____ with each other.",
+        answer: "interact",
+        options: ["limit", "interact", "comment", "obesity"]
+      }
+    ];
+
+    // ---- DOM 선택 ----
+    const titleEl = document.getElementById("title");
+    const langToggleBtn = document.getElementById("langToggle");
+
+    const dailyTitleEl = document.getElementById("dailyTitle");
+    const dailyDescEl = document.getElementById("dailyDesc");
+    const dailySentenceEl = document.getElementById("dailySentence");
+    const dailyNoteEl = document.getElementById("dailyNote");
+    const aiDailyBtn = document.getElementById("aiDailyBtn");
+    const aiStatusEl = document.getElementById("aiStatus");
+
+    const quizTitleEl = document.getElementById("quizTitle");
+    const quizDescEl = document.getElementById("quizDesc");
+    const quizQuestionEl = document.getElementById("quizQuestion");
+    const choiceButtons = document.querySelectorAll(".choices .btn");
+    const scoreLabelEl = document.getElementById("scoreLabel");
+    const scoreEl = document.getElementById("score");
+    const nextBtn = document.getElementById("nextBtn");
+    const messageEl = document.getElementById("message");
+
+    // 언어 상태: "en" 또는 "ko"
+    let currentLang = "en";
+    let currentQuizIndex = 0;
+    let score = 0;
+
+    // ---- 언어별 UI 텍스트 업데이트 ----
+    function updateLanguageUI() {
+      if (currentLang === "en") {
+        titleEl.textContent = "English Vocabulary Mini App";
+        langToggleBtn.textContent = "한국어 UI";
+        dailyTitleEl.textContent = "Daily Sentence";
+        dailyDescEl.textContent = "Read today’s simple English sentence.";
+        dailyNoteEl.textContent = currentNoteEn;
+        quizTitleEl.textContent = "Vocabulary Quiz";
+        quizDescEl.textContent = "Choose the correct word to complete the sentence.";
+        scoreLabelEl.firstChild.textContent = "Score: ";
+        nextBtn.textContent = "Next question";
+        aiDailyBtn.textContent = "Generate with AI (practice)";
+      } else {
+        titleEl.textContent = "영어 단어 미니 앱";
+        langToggleBtn.textContent = "English UI";
+        dailyTitleEl.textContent = "오늘의 문장";
+        dailyDescEl.textContent = "짧은 영어 문장을 읽어 보고 생각해 보자.";
+        dailyNoteEl.textContent = currentNoteKo;
+        quizTitleEl.textContent = "어휘 퀴즈";
+        quizDescEl.textContent = "빈칸에 들어갈 알맞은 단어를 골라 보자.";
+        scoreLabelEl.firstChild.textContent = "점수: ";
+        nextBtn.textContent = "다음 문제";
+        aiDailyBtn.textContent = "AI로 새 문장 만들기 (연습용)";
+      }
+    }
+
+    // ---- 오늘의 문장 화면 반영 ----
+    function renderDaily() {
+      dailySentenceEl.textContent = currentSentence;
+      updateLanguageUI();
+    }
+
+    // ---- 퀴즈 세팅 ----
+    function loadQuiz(index) {
+      const quiz = quizzes[index % quizzes.length];
+      quizQuestionEl.textContent = quiz.sentence;
+      quiz.options.forEach((opt, i) => {
+        choiceButtons[i].textContent = opt;
+        choiceButtons[i].dataset.answer = quiz.answer;
+      });
+      messageEl.textContent = "";
+    }
+
+    // ---- 보기 클릭 ----
+    choiceButtons.forEach(btn => {
+      btn.addEventListener("click", () => {
+        const chosen = btn.textContent.trim();
+        const correct = btn.dataset.answer;
+        if (chosen === correct) {
+          score++;
+          scoreEl.textContent = score;
+          messageEl.textContent =
+            currentLang === "en" ? "Correct! 🎉" : "정답이에요! 🎉";
+        } else {
+          messageEl.textContent =
+            currentLang === "en"
+              ? "Not quite. Try again!"
+              : "아쉬워요. 다시 한 번 생각해 보자!";
+        }
+      });
+    });
+
+    // ---- 다음 문제 버튼 ----
+    nextBtn.addEventListener("click", () => {
+      currentQuizIndex = (currentQuizIndex + 1) % quizzes.length;
+      loadQuiz(currentQuizIndex);
+    });
+
+    // ---- 언어 토글 버튼 ----
+    langToggleBtn.addEventListener("click", () => {
+      currentLang = currentLang === "en" ? "ko" : "en";
+      updateLanguageUI();
+    });
+
+    // ---- AI로 오늘의 문장 생성 (이제는 Vercel API 경유) ----
+    async function generateDailySentenceFromAI() {
+      aiDailyBtn.disabled = true;
+      aiStatusEl.textContent =
+        currentLang === "en" ? "Generating..." : "생성 중...";
+
+      try {
+        const res = await fetch("/api/daily-sentence", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify({
+            model: "gpt-4o-mini",
+            messages: [
+              {
+                role: "system",
+                content:
+"You create ONE simple English sentence for upper-elementary learners (age 9–12) and ONE short thinking question in English and ONE short thinking question in Korean. The topic should be everyday life, school, family, health, or using social media in a healthy way. Respond ONLY in this format:\nSentence: ...\nQuestionEn: ...\nQuestionKo: ..."
+              },
+              {
+                role: "user",
+                content: "Create one new set now."
+              }
+            ]
+          })
+        });
+
+        if (!res.ok) {
+          const errText = await res.text();
+          throw new Error("API error: " + errText);
+        }
+
+        const data = await res.json();
+        const content = data.choices?.[0]?.message?.content || "";
+
+        const lines = content.split("\n").map(l => l.trim()).filter(Boolean);
+        let sentence = currentSentence;
+        let qEn = currentNoteEn;
+        let qKo = currentNoteKo;
+
+        for (const line of lines) {
+          if (line.toLowerCase().startsWith("sentence:")) {
+            sentence = line.replace(/^[Ss]entence:\s*/, "");
+          } else if (line.toLowerCase().startsWith("questionen:")) {
+            qEn = line.replace(/^QuestionEn:\s*/i, "");
+          } else if (line.toLowerCase().startsWith("questionko:")) {
+            qKo = line.replace(/^QuestionKo:\s*/i, "");
+          }
+        }
+
+        currentSentence = sentence || currentSentence;
+        currentNoteEn = qEn || currentNoteEn;
+        currentNoteKo = qKo || currentNoteKo;
+
+        renderDaily();
+        aiStatusEl.textContent =
+          currentLang === "en" ? "New sentence created ✅" : "새 문장을 만들었어요 ✅";
+      } catch (err) {
+        console.error(err);
+        aiStatusEl.textContent =
+          currentLang === "en" ? "Error ❌" : "에러가 났어요 ❌";
+        alert("에러가 발생했어요. 콘솔을 확인해 보세요.");
+      } finally {
+        aiDailyBtn.disabled = false;
+      }
+    }
+
+    aiDailyBtn.addEventListener("click", generateDailySentenceFromAI);
+
+    // ---- 초기화 ----
+    renderDaily();
+    loadQuiz(currentQuizIndex);
+    updateLanguageUI();
+  </script>
+</body>
+</html>
